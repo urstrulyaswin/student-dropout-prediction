@@ -6,96 +6,114 @@ import joblib
 model = joblib.load("dropout_model.pkl")
 scaler = joblib.load("scaler.pkl")
 
-st.set_page_config(page_title="Student Dropout Prediction")
+st.set_page_config(page_title="Student Dropout Prediction", page_icon="🎓")
 
-st.title("🎓 Student Dropout Prediction")
-st.write("Enter student details and predict dropout risk.")
+st.title("🎓 Student Dropout Prediction System")
+st.markdown("Enter key student details to estimate dropout risk.")
 
-# Inputs
-marital_status = st.number_input("Marital Status", value=1)
-application_mode = st.number_input("Application Mode", value=1)
-application_order = st.number_input("Application Order", value=1)
-course = st.number_input("Course", value=1)
-attendance = st.number_input("Daytime/Evening Attendance", value=1)
-previous_qualification = st.number_input("Previous Qualification", value=1)
-nationality = st.number_input("Nationality", value=1)
+col1, col2 = st.columns(2)
 
-mother_qualification = st.number_input("Mother Qualification", value=1)
-father_qualification = st.number_input("Father Qualification", value=1)
+with col1:
+    age = st.number_input("Age at Enrollment", min_value=15, max_value=80, value=18)
 
-mother_occupation = st.number_input("Mother Occupation", value=1)
-father_occupation = st.number_input("Father Occupation", value=1)
+    gender_text = st.selectbox(
+        "Gender",
+        ["Male", "Female"]
+    )
 
-displaced = st.number_input("Displaced", value=0)
-special_needs = st.number_input("Educational Special Needs", value=0)
-debtor = st.number_input("Debtor", value=0)
-tuition_fees = st.number_input("Tuition Fees Up To Date", value=1)
-gender = st.number_input("Gender", value=1)
-scholarship = st.number_input("Scholarship Holder", value=0)
+    scholarship_text = st.selectbox(
+        "Scholarship Holder",
+        ["No", "Yes"]
+    )
 
-age = st.number_input("Age At Enrollment", value=18)
+    debtor_text = st.selectbox(
+        "Debtor",
+        ["No", "Yes"]
+    )
 
-international = st.number_input("International", value=0)
+    tuition_text = st.selectbox(
+        "Tuition Fees Up To Date",
+        ["No", "Yes"]
+    )
 
-cu1_credited = st.number_input("1st Sem Credited", value=0)
-cu1_enrolled = st.number_input("1st Sem Enrolled", value=0)
-cu1_evaluations = st.number_input("1st Sem Evaluations", value=0)
-cu1_approved = st.number_input("1st Sem Approved", value=0)
-cu1_grade = st.number_input("1st Sem Grade", value=0.0)
-cu1_without_eval = st.number_input("1st Sem Without Evaluations", value=0)
+with col2:
+    previous_qualification = st.number_input(
+        "Previous Qualification",
+        min_value=1,
+        value=1
+    )
 
-cu2_credited = st.number_input("2nd Sem Credited", value=0)
-cu2_enrolled = st.number_input("2nd Sem Enrolled", value=0)
-cu2_evaluations = st.number_input("2nd Sem Evaluations", value=0)
-cu2_approved = st.number_input("2nd Sem Approved", value=0)
-cu2_grade = st.number_input("2nd Sem Grade", value=0.0)
-cu2_without_eval = st.number_input("2nd Sem Without Evaluations", value=0)
+    first_approved = st.number_input(
+        "1st Sem Approved Subjects",
+        min_value=0,
+        value=6
+    )
 
-unemployment = st.number_input("Unemployment Rate", value=0.0)
-inflation = st.number_input("Inflation Rate", value=0.0)
-gdp = st.number_input("GDP", value=0.0)
+    first_grade = st.number_input(
+        "1st Sem Grade",
+        min_value=0.0,
+        value=10.0
+    )
 
-if st.button("Predict"):
+    second_approved = st.number_input(
+        "2nd Sem Approved Subjects",
+        min_value=0,
+        value=6
+    )
+
+    second_grade = st.number_input(
+        "2nd Sem Grade",
+        min_value=0.0,
+        value=10.0
+    )
+
+# Convert UI values
+gender = 1 if gender_text == "Male" else 0
+scholarship = 1 if scholarship_text == "Yes" else 0
+debtor = 1 if debtor_text == "Yes" else 0
+tuition = 1 if tuition_text == "Yes" else 0
+
+if st.button("Predict Dropout Risk"):
 
     data = pd.DataFrame([[
-
-        marital_status,
-        application_mode,
-        application_order,
-        course,
-        attendance,
+        1,      # Marital status
+        1,      # Application mode
+        1,      # Application order
+        2,      # Course
+        1,      # Daytime attendance
         previous_qualification,
-        nationality,
-        mother_qualification,
-        father_qualification,
-        mother_occupation,
-        father_occupation,
-        displaced,
-        special_needs,
+        1,      # Nationality
+        13,     # Mother qualification
+        10,     # Father qualification
+        6,      # Mother occupation
+        6,      # Father occupation
+        0,      # Displaced
+        0,      # Educational special needs
         debtor,
-        tuition_fees,
+        tuition,
         gender,
         scholarship,
         age,
-        international,
-        cu1_credited,
-        cu1_enrolled,
-        cu1_evaluations,
-        cu1_approved,
-        cu1_grade,
-        cu1_without_eval,
-        cu2_credited,
-        cu2_enrolled,
-        cu2_evaluations,
-        cu2_approved,
-        cu2_grade,
-        cu2_without_eval,
-        unemployment,
-        inflation,
-        gdp
+        0,      # International
 
+        0,      # 1st credited
+        first_approved + 2,
+        first_approved + 2,
+        first_approved,
+        first_grade,
+        0,
+
+        0,      # 2nd credited
+        second_approved + 2,
+        second_approved + 2,
+        second_approved,
+        second_grade,
+        0,
+
+        10.8,   # Unemployment
+        1.4,    # Inflation
+        1.74    # GDP
     ]], columns=[
-
         'Marital status',
         'Application mode',
         'Application order',
@@ -134,9 +152,18 @@ if st.button("Predict"):
 
     scaled = scaler.transform(data)
 
-    prediction = model.predict(scaled)
+    prediction = model.predict(scaled)[0]
 
-    if prediction[0] == 1:
+    try:
+        probability = model.predict_proba(scaled)[0][1]
+        st.metric(
+            "Dropout Risk",
+            f"{probability * 100:.2f}%"
+        )
+    except:
+        pass
+
+    if prediction == 1:
         st.error("⚠️ Student Likely To Dropout")
     else:
         st.success("✅ Student Likely To Continue")
